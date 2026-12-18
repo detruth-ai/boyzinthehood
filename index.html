@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BOYZINTHEHOOD — premium oversized drill &amp; Y2K streetwear from Nairobi. Tracksuits, jackets and graphic tees. Order via M-Pesa / WhatsApp.">
     <title>BOYZINTHEHOOD — FROM THE TRENCHES</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -312,6 +313,7 @@
             width: 100%;
             max-width: 420px;
             height: 100vh;
+            height: 100dvh;
             background: var(--card-bg);
             border-left: 1px solid var(--border-color);
             z-index: 201;
@@ -487,7 +489,7 @@
     <!-- Header -->
     <header>
         <a href="#" class="logo">BOYZ<span>INTHEHOOD</span></a>
-        <button class="cart-btn-trigger" onclick="toggleCart()">
+        <button class="cart-btn-trigger" onclick="toggleCart()" aria-label="Open cart">
             🛒 CART <span class="cart-count" id="cartCount">0</span>
         </button>
     </header>
@@ -501,10 +503,10 @@
 
     <!-- Filter Navigation -->
     <div class="filter-nav">
-        <button class="filter-btn active" onclick="filterCategory('all')">ALL</button>
-        <button class="filter-btn" onclick="filterCategory('tracksuits')">TRACKSUITS</button>
-        <button class="filter-btn" onclick="filterCategory('jackets')">JACKETS</button>
-        <button class="filter-btn" onclick="filterCategory('tees')">GRAPHIC TEES</button>
+        <button class="filter-btn active" onclick="filterCategory('all', this)">ALL</button>
+        <button class="filter-btn" onclick="filterCategory('tracksuits', this)">TRACKSUITS</button>
+        <button class="filter-btn" onclick="filterCategory('jackets', this)">JACKETS</button>
+        <button class="filter-btn" onclick="filterCategory('tees', this)">GRAPHIC TEES</button>
     </div>
 
     <!-- Product Grid -->
@@ -519,7 +521,7 @@
     <div class="cart-drawer" id="cartDrawer">
         <div class="cart-header">
             <h2>YOUR CART</h2>
-            <button class="close-cart" onclick="toggleCart()">&times;</button>
+            <button class="close-cart" onclick="toggleCart()" aria-label="Close cart">&times;</button>
         </div>
         <div class="cart-items" id="cartItems">
             <p style="color: var(--text-muted); text-align: center; margin-top: 2rem;">Your cart is empty.</p>
@@ -534,7 +536,7 @@
     </div>
 
     <!-- Checkout Modal -->
-    <div class="modal" id="checkoutModal">
+    <div class="modal" id="checkoutModal" onclick="if (event.target === this) closeCheckout()">
         <div class="modal-content">
             <h3>CHECKOUT & ORDER</h3>
             <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">
@@ -547,7 +549,7 @@
                 </div>
                 <div class="form-group">
                     <label>Phone Number (M-Pesa / WhatsApp)</label>
-                    <input type="tel" id="custPhone" placeholder="07XXXXXXXX" required>
+                    <input type="tel" id="custPhone" placeholder="07XXXXXXXX" required pattern="^(\+?254|0)?[17]\d{8}$" title="Enter a valid Kenyan phone number, e.g. 0712345678">
                 </div>
                 <div class="form-group">
                     <label>Delivery Location / Town</label>
@@ -562,7 +564,7 @@
                 </div>
                 <button type="submit" class="checkout-btn" style="margin-top: 1rem;">PLACE ORDER NOW</button>
             </form>
-            <button onclick="closeCheckout()" style="background: none; border: none; color: var(--text-muted); width: 100%; margin-top: 1rem; cursor: pointer;">Cancel</button>
+            <button type="button" onclick="closeCheckout()" style="background: none; border: none; color: var(--text-muted); width: 100%; margin-top: 1rem; cursor: pointer;">Cancel</button>
         </div>
     </div>
 
@@ -642,6 +644,12 @@
 
         let cart = [];
         let selectedSizes = {};
+        let currentCategory = 'all';
+        const DEFAULT_SIZE = 'M';
+
+        function visibleProducts() {
+            return currentCategory === 'all' ? products : products.filter(p => p.category === currentCategory);
+        }
 
         // Render Product Cards
         function renderProducts(items) {
@@ -649,7 +657,7 @@
             grid.innerHTML = items.map(product => `
                 <div class="product-card">
                     <div class="product-image-container">
-                        <img src="${product.image}" onerror="this.src='${product.fallbackImg}'" alt="${product.name}">
+                        <img src="${product.image}" onerror="this.onerror=null;this.src='${product.fallbackImg}'" alt="${product.name}">
                     </div>
                     <div class="product-info">
                         <div class="product-tag">${product.category}</div>
@@ -658,7 +666,7 @@
                         
                         <div class="size-selector">
                             ${['S', 'M', 'L', 'XL', 'XXL'].map(size => `
-                                <button class="size-btn ${selectedSizes[product.id] === size ? 'selected' : ''}" 
+                                <button class="size-btn ${(selectedSizes[product.id] || DEFAULT_SIZE) === size ? 'selected' : ''}" aria-label="Size ${size}"
                                         onclick="selectSize(${product.id}, '${size}')">${size}</button>
                             `).join('')}
                         </div>
@@ -671,11 +679,11 @@
 
         function selectSize(productId, size) {
             selectedSizes[productId] = size;
-            renderProducts(products);
+            renderProducts(visibleProducts());
         }
 
         function addToCart(productId) {
-            const size = selectedSizes[productId] || 'M';
+            const size = selectedSizes[productId] || DEFAULT_SIZE;
             const product = products.find(p => p.id === productId);
             
             const existingItem = cart.find(item => item.id === productId && item.size === size);
@@ -707,13 +715,13 @@
 
             cartItems.innerHTML = cart.map((item, index) => `
                 <div class="cart-item">
-                    <img src="${item.image}" onerror="this.src='${item.fallbackImg}'" alt="${item.name}">
+                    <img src="${item.image}" onerror="this.onerror=null;this.src='${item.fallbackImg}'" alt="${item.name}">
                     <div class="cart-item-details">
                         <div class="cart-item-title">${item.name}</div>
                         <div class="cart-item-meta">Size: ${item.size} | Qty: ${item.qty}</div>
                         <div style="font-weight: 700; color: var(--accent-green); margin-top: 4px;">KSh ${(item.price * item.qty).toLocaleString()}</div>
                     </div>
-                    <button onclick="removeFromCart(${index})" style="background: none; border: none; color: #ff4444; cursor: pointer; font-size: 1.2rem;">&times;</button>
+                    <button onclick="removeFromCart(${index})" aria-label="Remove ${item.name}" style="background: none; border: none; color: #ff4444; cursor: pointer; font-size: 1.2rem;">&times;</button>
                 </div>
             `).join('');
         }
@@ -735,15 +743,11 @@
             }
         }
 
-        function filterCategory(category) {
-            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-
-            if (category === 'all') {
-                renderProducts(products);
-            } else {
-                renderProducts(products.filter(p => p.category === category));
-            }
+        function filterCategory(category, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            currentCategory = category;
+            renderProducts(visibleProducts());
         }
 
         function openCheckout() {
@@ -751,7 +755,8 @@
                 alert('Your cart is empty!');
                 return;
             }
-            toggleCart();
+            document.getElementById('cartDrawer').classList.remove('active');
+            document.getElementById('cartOverlay').classList.remove('active');
             document.getElementById('checkoutModal').classList.add('active');
         }
 
@@ -761,21 +766,29 @@
 
         function handleCheckout(e) {
             e.preventDefault();
-            const name = document.getElementById('custName').value;
-            const phone = document.getElementById('custPhone').value;
-            const location = document.getElementById('custLocation').value;
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const location = document.getElementById('custLocation').value.trim();
+            const payEl = document.getElementById('payMethod');
+            const payment = payEl.options[payEl.selectedIndex].text;
 
-            const orderDetails = cart.map(i => `• ${i.name} (Size: ${i.size}, Qty: ${i.qty}) - KSh ${i.price * i.qty}`).join('%0A');
+            const orderDetails = cart.map(i => `• ${i.name} (Size: ${i.size}, Qty: ${i.qty}) - KSh ${(i.price * i.qty).toLocaleString()}`).join('\n');
             const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-            const message = `🔥 *NEW ORDER - BOYZINTHEHOOD* 🔥%0A%0A*Customer:* ${name}%0A*Phone:* ${phone}%0A*Delivery Location:* ${location}%0A%0A*ITEMS:*%0A${orderDetails}%0A%0A*TOTAL:* KSh ${total.toLocaleString()}`;
+            const message = `🔥 *NEW ORDER - BOYZINTHEHOOD* 🔥\n\n*Customer:* ${name}\n*Phone:* ${phone}\n*Delivery Location:* ${location}\n*Payment:* ${payment}\n\n*ITEMS:*\n${orderDetails}\n\n*TOTAL:* KSh ${total.toLocaleString()}`;
 
             // Directly dispatches orders to your WhatsApp line: 0795629676
-            window.open(`https://wa.me/254795629676?text=${message}`, '_blank');
+            window.open(`https://wa.me/254795629676?text=${encodeURIComponent(message)}`, '_blank');
             closeCheckout();
             cart = [];
             updateCart();
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            closeCheckout();
+            if (document.getElementById('cartDrawer').classList.contains('active')) toggleCart();
+        });
 
         // Initialize Page
         renderProducts(products);
