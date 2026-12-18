@@ -396,6 +396,14 @@
             padding-top: 1.5rem;
         }
 
+        .cart-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
         .cart-total {
             display: flex;
             justify-content: space-between;
@@ -527,6 +535,14 @@
             <p style="color: var(--text-muted); text-align: center; margin-top: 2rem;">Your cart is empty.</p>
         </div>
         <div class="cart-footer">
+            <div class="cart-line">
+                <span>Subtotal</span>
+                <span id="cartSubtotal">KSh 0</span>
+            </div>
+            <div class="cart-line">
+                <span>Delivery Fee</span>
+                <span id="cartDelivery">KSh 0</span>
+            </div>
             <div class="cart-total">
                 <span>TOTAL:</span>
                 <span id="cartTotal">KSh 0</span>
@@ -562,6 +578,7 @@
                         <option value="cod">Cash on Delivery (Nairobi Only)</option>
                     </select>
                 </div>
+                <div id="checkoutSummary" style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;"></div>
                 <button type="submit" class="checkout-btn" style="margin-top: 1rem;">PLACE ORDER NOW</button>
             </form>
             <button type="button" onclick="closeCheckout()" style="background: none; border: none; color: var(--text-muted); width: 100%; margin-top: 1rem; cursor: pointer;">Cancel</button>
@@ -697,16 +714,21 @@
             toggleCart(true);
         }
 
+        const DELIVERY_FEE = 200; // flat delivery fee per order, in KSh
+
         function updateCart() {
             const cartItems = document.getElementById('cartItems');
             const cartTotal = document.getElementById('cartTotal');
             const cartCount = document.getElementById('cartCount');
 
             const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const delivery = cart.length > 0 ? DELIVERY_FEE : 0;
 
             cartCount.textContent = totalItems;
-            cartTotal.textContent = `KSh ${totalPrice.toLocaleString()}`;
+            document.getElementById('cartSubtotal').textContent = `KSh ${subtotal.toLocaleString()}`;
+            document.getElementById('cartDelivery').textContent = `KSh ${delivery.toLocaleString()}`;
+            cartTotal.textContent = `KSh ${(subtotal + delivery).toLocaleString()}`;
 
             if (cart.length === 0) {
                 cartItems.innerHTML = `<p style="color: var(--text-muted); text-align: center; margin-top: 2rem;">Your cart is empty.</p>`;
@@ -757,6 +779,9 @@
             }
             document.getElementById('cartDrawer').classList.remove('active');
             document.getElementById('cartOverlay').classList.remove('active');
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            document.getElementById('checkoutSummary').innerHTML =
+                `Subtotal: KSh ${subtotal.toLocaleString()} &middot; Delivery: KSh ${DELIVERY_FEE.toLocaleString()}<br><strong style="color: var(--accent-green);">Total: KSh ${(subtotal + DELIVERY_FEE).toLocaleString()}</strong>`;
             document.getElementById('checkoutModal').classList.add('active');
         }
 
@@ -773,9 +798,10 @@
             const payment = payEl.options[payEl.selectedIndex].text;
 
             const orderDetails = cart.map(i => `• ${i.name} (Size: ${i.size}, Qty: ${i.qty}) - KSh ${(i.price * i.qty).toLocaleString()}`).join('\n');
-            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const total = subtotal + DELIVERY_FEE;
 
-            const message = `🔥 *NEW ORDER - BOYZINTHEHOOD* 🔥\n\n*Customer:* ${name}\n*Phone:* ${phone}\n*Delivery Location:* ${location}\n*Payment:* ${payment}\n\n*ITEMS:*\n${orderDetails}\n\n*TOTAL:* KSh ${total.toLocaleString()}`;
+            const message = `🔥 *NEW ORDER - BOYZINTHEHOOD* 🔥\n\n*Customer:* ${name}\n*Phone:* ${phone}\n*Delivery Location:* ${location}\n*Payment:* ${payment}\n\n*ITEMS:*\n${orderDetails}\n\n*Subtotal:* KSh ${subtotal.toLocaleString()}\n*Delivery Fee:* KSh ${DELIVERY_FEE.toLocaleString()}\n*TOTAL:* KSh ${total.toLocaleString()}`;
 
             // Directly dispatches orders to your WhatsApp line: 0795629676
             window.open(`https://wa.me/254795629676?text=${encodeURIComponent(message)}`, '_blank');
